@@ -2,28 +2,28 @@
 // Proprietary Atomic Sensor Security Engine
 
 module ibex_crypto_engine (
-    input  logic        clk_i,
-    input  logic        rst_ni,
+    input logic clk_i,
+    input logic rst_ni,
 
     // LDSENS interface
-    input  logic        en_ldsens_i,           // enable ldsens: atomic sensor fetch & encrypt
-    input  logic [31:0] direct_sensor_data_i,  // direct hardware sensor line
+    input logic        en_ldsens_i,          // enable ldsens: atomic sensor fetch & encrypt
+    input logic [31:0] direct_sensor_data_i, // direct hardware sensor line
 
     // VRFSENS interface
-    input  logic        en_vrfsens_i,          // enable vrfsens: decrypt & authenticate token
-    input  logic [31:0] cipher_token_i,        // ciphertext token from rs1
+    input logic        en_vrfsens_i,   // enable vrfsens: decrypt & authenticate token
+    input logic [31:0] cipher_token_i, // ciphertext token from rs1
 
     // Outputs
-    output logic [31:0] secure_payload_o,     // encrypted token to rd for LDSENS
-    output logic [31:0] decrypted_data_o,     // decrypted plaintext to rd for VRFSENS
-    output logic        tamper_alert_o,       // pulses high on tamper/injection attack
-    output logic        shutdown_o            // latches high to halt all CPU processes
+    output logic [31:0] secure_payload_o,  // encrypted token to rd for LDSENS
+    output logic [31:0] decrypted_data_o,  // decrypted plaintext to rd for VRFSENS
+    output logic        tamper_alert_o,    // pulses high on tamper/injection attack
+    output logic        shutdown_o         // latches high to halt all CPU processes
 );
 
   // BURNED-IN HARDWARE SILICON KEY (Physical Root of Trust)
   localparam logic [31:0] SILICON_KEY = 32'hA52C_BC83;
-  localparam logic [15:0] KEY_UPPER   = SILICON_KEY[31:16]; // 16'hA52C
-  localparam logic [15:0] KEY_LOWER   = SILICON_KEY[15:0];  // 16'hBC83
+  localparam logic [15:0] KEY_UPPER = SILICON_KEY[31:16];  // 16'hA52C
+  localparam logic [15:0] KEY_LOWER = SILICON_KEY[15:0];  // 16'hBC83
 
   // Cycle-accurate hardware timer (immune to software tampering)
   logic [31:0] hw_timer_q;
@@ -54,7 +54,7 @@ module ibex_crypto_engine (
     secure_payload_o = 32'b0;
     if (en_ldsens_i) begin
       // Scrambled token: upper 16 bits = encrypted MAC tag, lower 16 bits = encrypted data
-      secure_payload_o = { (ldsens_mac ^ KEY_UPPER), (direct_sensor_data_i[15:0] ^ KEY_LOWER) };
+      secure_payload_o = {(ldsens_mac ^ KEY_UPPER), (direct_sensor_data_i[15:0] ^ KEY_LOWER)};
     end
   end
 
@@ -105,6 +105,7 @@ module ibex_crypto_engine (
 
   assign shutdown_o = shutdown_latched_q | is_tampered;
 
+`ifndef SYNTHESIS
   // Real-time console security alert notification for programmers
   always_ff @(posedge clk_i) begin
     if (rst_ni && is_tampered && !shutdown_latched_q) begin
@@ -119,5 +120,6 @@ module ibex_crypto_engine (
       $display("");
     end
   end
+`endif
 
 endmodule

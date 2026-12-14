@@ -50,12 +50,12 @@ module ibex_ex_block #(
     output logic [31:0] branch_target_o,        // to IF
     output logic        branch_decision_o,      // to ID
 
-    output logic ex_valid_o, // EX has valid output
+    output logic ex_valid_o,  // EX has valid output
     output logic tamper_alert_o,
     output logic shutdown_o,
 
     // Direct hardware sensor ingress
-    input  logic [31:0] direct_sensor_data_i
+    input logic [31:0] direct_sensor_data_i
 );
 
 
@@ -109,13 +109,6 @@ module ibex_ex_block #(
   end else begin : gen_multdiv_no_m
     assign multdiv_sel = 1'b0;
   end
-
-  // Intermediate Value Register Mux
-  assign imd_val_d_o[0] = multdiv_sel ? multdiv_imd_val_d[0] : {2'b0, alu_imd_val_d[0]};
-  assign imd_val_d_o[1] = multdiv_sel ? multdiv_imd_val_d[1] : {2'b0, alu_imd_val_d[1]};
-  assign imd_val_we_o = multdiv_sel ? multdiv_imd_val_we : alu_imd_val_we;
-
-  assign alu_imd_val_q = '{imd_val_q_i[0][31:0], imd_val_q_i[1][31:0]};
 
   // Intermediate Value Register Mux
   assign imd_val_d_o[0] = multdiv_sel ? multdiv_imd_val_d[0] : {2'b0, alu_imd_val_d[0]};
@@ -192,7 +185,7 @@ module ibex_ex_block #(
       .en_ldsens_i         (crypto_en_ldsens),
       .direct_sensor_data_i(direct_sensor_data_i),
       .en_vrfsens_i        (crypto_en_vrfsens),
-      .cipher_token_i      (alu_operand_a_i),       // rs1 token from ID stage
+      .cipher_token_i      (alu_operand_a_i),        // rs1 token from ID stage
       .secure_payload_o    (crypto_secure_payload),
       .decrypted_data_o    (crypto_decrypted_data),
       .tamper_alert_o      (crypto_tamper_alert),
